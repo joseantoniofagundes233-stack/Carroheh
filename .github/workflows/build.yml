@@ -17,13 +17,13 @@ jobs:
     timeout-minutes: 9
 
     steps:
-      - name: Baixar projeto
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Instalar dependências
         run: |
           sudo apt-get update
-          sudo apt-get install -y unzip wget openjdk-17-jdk
+          sudo apt-get install -y wget unzip openjdk-17-jdk
 
       - name: Instalar Godot 4.8
         run: |
@@ -32,9 +32,30 @@ jobs:
           chmod +x Godot_v4.8-stable_linux.x86_64
           sudo mv Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot
 
-      - name: Preparar projeto
+      - name: Configurar cena principal
+        run: |
+          mkdir -p scenes
+
+          cat > scenes/main.tscn <<'EOF'
+          [gd_scene format=3]
+
+          [node name="Main" type="Node3D"]
+          EOF
+
+          if ! grep -q 'run/main_scene=' project.godot; then
+            echo 'run/main_scene="res://scenes/main.tscn"' >> project.godot
+          fi
+
+      - name: Importar projeto
         run: |
           godot --headless --editor --path . --import
+
+      - name: Instalar templates Android
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates/4.8.stable
+          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz
+          unzip -q Godot_v4.8-stable_export_templates.tpz -d /tmp/godot-templates
+          cp -r /tmp/godot-templates/templates/* ~/.local/share/godot/export_templates/4.8.stable/
 
       - name: Exportar APK
         run: |
@@ -51,7 +72,7 @@ jobs:
       - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
-          name: SuperDrift-Android-ARM64
+          name: SUPER-DRIFT-ANDROID
           path: build/SuperDrift.apk
           if-no-files-found: error
           retention-days: 7
