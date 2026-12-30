@@ -1,0 +1,57 @@
+
+name: SUPER DRIFT - Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android ARM64
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Instalar dependências
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip wget openjdk-17-jdk
+
+      - name: Instalar Godot 4.8
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q Godot_v4.8-stable_linux.x86_64.zip
+          chmod +x Godot_v4.8-stable_linux.x86_64
+          sudo mv Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot
+
+      - name: Preparar projeto
+        run: |
+          godot --headless --editor --path . --import
+
+      - name: Exportar APK
+        run: |
+          mkdir -p build
+          godot --headless --path . \
+            --export-debug "Android" \
+            build/SuperDrift.apk
+
+      - name: Verificar APK
+        run: |
+          test -s build/SuperDrift.apk
+          file build/SuperDrift.apk
+
+      - name: Publicar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SuperDrift-Android-ARM64
+          path: build/SuperDrift.apk
+          if-no-files-found: error
+          retention-days: 7
